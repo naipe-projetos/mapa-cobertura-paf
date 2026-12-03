@@ -12,27 +12,40 @@
     html, body, #map { width: 100%; height: 100%; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
     #map { background: #e8f1f8; }
 
-    #panel {
-      position: fixed; top: 12px; right: 12px; z-index: 1000;
-      width: 390px; max-height: calc(100vh - 24px);
+    .side-panel {
+      position: fixed; top: 12px; z-index: 1000;
       background: rgba(255, 255, 255, 0.97);
       border: 1px solid #cbd5e1; border-radius: 12px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
       display: flex; flex-direction: column; overflow: hidden;
     }
-    #panel.collapsed .panel-body { display: none; }
+    #panel-left {
+      left: 12px; width: 328px; max-height: calc(100vh - 96px);
+    }
+    #panel-right {
+      right: 12px; width: 348px; max-height: calc(100vh - 24px);
+    }
+    .side-panel.collapsed .panel-body { display: none; }
     .panel-head {
-      background: #14365c; color: #fff; padding: 10px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #14365c; color: #fff; padding: 9px 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
       cursor: pointer; user-select: none;
     }
-    .panel-head h1 { font-size: 13.2px; font-weight: 700; line-height: 1.2; }
-    .panel-head small { display: block; font-size: 10.2px; color: #bae6fd; margin-top: 2px; }
+    .panel-head.filters-head { background: #1e3a5f; }
+    .panel-head h1 { font-size: 13px; font-weight: 700; line-height: 1.2; }
+    .panel-head small { display: block; font-size: 10px; color: #bae6fd; margin-top: 2px; }
+    .head-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
     .toggle-btn {
       background: rgba(255,255,255,0.16); color: #fff; border: 0;
-      border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; font-weight: 600;
+      border-radius: 6px; padding: 4px 8px; font-size: 10.8px; cursor: pointer; font-weight: 600;
     }
-    .panel-body { padding: 10px 12px 12px; overflow-y: auto; font-size: 12px; color: #1e293b; }
+    .toggle-btn:hover { background: rgba(255,255,255,0.26); }
+    .reset-btn {
+      background: rgba(251, 191, 36, 0.22); color: #fef3c7; border: 1px solid rgba(251, 191, 36, 0.45);
+      border-radius: 6px; padding: 3px 7px; font-size: 10.5px; cursor: pointer; font-weight: 700;
+    }
+    .reset-btn:hover { background: rgba(251, 191, 36, 0.36); }
+    .panel-body { padding: 9px 11px 11px; overflow-y: auto; font-size: 12px; color: #1e293b; }
 
     .sec-title {
       font-size: 10.2px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
@@ -127,6 +140,7 @@
     details.flt-box.aer { background: #fef2f2; border-color: #fecaca; }
     details.flt-box.prt { background: #f0f9ff; border-color: #bae6fd; }
     details.flt-box.frt { background: #f0fdf4; border-color: #bbf7d0; }
+    details.flt-box.san { background: #faf5ff; border-color: #d8b4fe; }
 
     .cat-list { display: flex; flex-direction: column; gap: 2px; }
     .cat-item {
@@ -188,21 +202,27 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
     }
 
-    @media (max-width: 640px) {
-      #panel { width: calc(100vw - 20px); right: 10px; top: 10px; max-height: 78vh; }
+    @media (max-width: 1120px) {
+      #panel-left { width: 295px; }
+      #panel-right { width: 315px; }
+    }
+    @media (max-width: 768px) {
+      #panel-left { width: calc(100vw - 20px); left: 10px; top: 10px; max-height: 70vh; }
+      #panel-right { width: calc(100vw - 20px); right: 10px; top: 64px; max-height: 70vh; }
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
 
-  <div id="panel">
-    <div class="panel-head" onclick="togglePanel()">
+  <!-- PAINEL ESQUERDO: CENÁRIOS, RSI, CONTADORES E OPÇÕES -->
+  <div id="panel-left" class="side-panel">
+    <div class="panel-head" onclick="togglePanel('left')">
       <div>
-        <h1>PAF / Anvisa — Cobertura Completa</h1>
-        <small>Portos (60) • Aeroportos (94) • Fronteiras (34) • Recintos (166)</small>
+        <h1>PAF / Anvisa — Cobertura</h1>
+        <small>Portos (60) • Aerop. (94) • Front. (34) • Recintos (166)</small>
       </div>
-      <button class="toggle-btn" id="btn-toggle" type="button">Recolher</button>
+      <button class="toggle-btn" id="btn-toggle-left" type="button">Recolher</button>
     </div>
 
     <div class="panel-body">
@@ -230,6 +250,44 @@
         <div class="stat-box rsi"><b id="st-rsi">0</b><span>★ RSI</span></div>
       </div>
 
+      <div class="sec-title"><span>Visualização e Mapa de Fundo</span></div>
+      <div class="ctrl-row single" style="margin-bottom:5px;">
+        <select id="sel-basemap" title="Escolher estilo do mapa de fundo">
+          <option value="esri" selected>Mapa de fundo: Claro (Esri — limpo)</option>
+          <option value="osm">Mapa de fundo: OpenStreetMap (detalhado)</option>
+          <option value="none">Mapa de fundo: Somente malha IBGE</option>
+        </select>
+      </div>
+      <div class="opt-list">
+        <label><input type="checkbox" id="chk-cluster" checked /> Agrupar pontos próximos (clique expande todos)</label>
+        <label><input type="checkbox" id="chk-lines" checked /> Linhas de cobertura (Município → Unidade PAF)</label>
+        <label><input type="checkbox" id="chk-sedes" checked /> Sedes das Unidades PAF ativas (CVPAF / PVPAF)</label>
+      </div>
+
+      <details class="flt-box" style="margin-top:8px;margin-bottom:0;">
+        <summary><span>Notas Técnicas e Fontes Oficiais</span><span style="font-size:10px;color:#475569;">abrir ▾</span></summary>
+        <div class="notas" style="margin-top:4px;padding-top:4px;border-top:0;">
+          <b>Fontes (pasta Fontes/):</b> 166 Recintos Sanitários (Anvisa), 94 Aeroportos Regulares, 60 Portos/Complexos Portuários, 34 Fronteiras Terrestres, Lista oficial Anvisa de <b>31 PdE Designados-RSI (RDC 932/2024)</b> e IBGE.<br>
+          • <b>CRPAF-CO:</b> DF, GO, MS, MT e TO. <b>Regra 4:</b> Aceguá → PVPAF-Rio Grande. <b>★ Posto Extra NE:</b> PVPAF-Suape (C1, D, E, F2). <b>H1/H2:</b> Brasília e Confins com Assistente Técnico.
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- PAINEL DIREITO: FILTROS, BUSCA E LEGENDA -->
+  <div id="panel-right" class="side-panel">
+    <div class="panel-head filters-head" onclick="togglePanel('right')">
+      <div>
+        <h1>Filtros e Busca</h1>
+        <small>CRPAF / UF • Pilares • Recintos • Legenda</small>
+      </div>
+      <div class="head-actions">
+        <button class="reset-btn" type="button" onclick="event.stopPropagation(); resetAllFilters();" title="Limpar todos os filtros">Limpar</button>
+        <button class="toggle-btn" id="btn-toggle-right" type="button">Recolher</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
       <div class="sec-title"><span>Recorte por CRPAF / UF e Busca</span></div>
       <div class="ctrl-row">
         <select id="sel-crpaf">
@@ -272,7 +330,7 @@
         </select>
       </div>
       <div class="ctrl-row single" style="margin-bottom:0;">
-        <input id="inp-search" type="text" placeholder="Buscar porto, aeroporto (IATA/OACI), fronteira, município, UF ou CNPJ..." autocomplete="off" />
+        <input id="inp-search" type="text" placeholder="Buscar porto, aeroporto (IATA/OACI), fronteira, recinto, município, UF ou CNPJ..." autocomplete="off" />
       </div>
       <div id="search-results"></div>
 
@@ -366,23 +424,37 @@
         </div>
       </details>
 
-      <details class="flt-box">
+      <details class="flt-box san">
+        <summary><span>📦 Filtros de Recintos Alfandegados (Zona / Categoria / Tipo)</span><span style="font-size:10px;color:#6b21a8;">abrir ▾</span></summary>
+        <div class="ctrl-row" style="margin-bottom:4px;">
+          <select id="sel-szona">
+            <option value="ALL">Zona: Todas (166)</option>
+            <option value="Zona Primária">Zona Primária (92)</option>
+            <option value="Zona Secundária">Zona Secundária (74)</option>
+          </select>
+          <select id="sel-stipo">
+            <option value="ALL">Unidade: Todas (166)</option>
+            <option value="OPER">Operacionais / Filiais (140)</option>
+            <option value="MATRIZ">Somente Matriz Adm. (26)</option>
+          </select>
+        </div>
+        <div class="ctrl-row single" style="margin-bottom:0;">
+          <select id="sel-scat">
+            <option value="ALL">Categoria: Todas (6 categorias)</option>
+            <option value="Sanitário ZP — Porto / Terminal">ZP: Porto / Terminal (56)</option>
+            <option value="Sanitário ZP — Aeroporto / TECA">ZP: Aeroporto / TECA (22)</option>
+            <option value="Sanitário ZP — Remessa Expressa / Courier">ZP: Remessa Expressa / Courier (13)</option>
+            <option value="Sanitário ZP — Fronteira (CUF)">ZP: Fronteira — CUF (1)</option>
+            <option value="Sanitário ZS — CLIA">ZS: CLIA (29)</option>
+            <option value="Sanitário ZS — Porto Seco / EADI">ZS: Porto Seco / EADI / Armazém ZS (45)</option>
+          </select>
+        </div>
+      </details>
+
+      <details class="flt-box" style="margin-bottom:0;">
         <summary><span>Legenda e Categorias Individuais (16 camadas)</span><span style="font-size:10px;color:#475569;">abrir ▾</span></summary>
         <div class="cat-list" id="cat-list"></div>
       </details>
-
-      <div class="sec-title"><span>Opções de Visualização</span></div>
-      <div class="opt-list">
-        <label><input type="checkbox" id="chk-matriz" checked /> Incluir Matrizes Administrativas (26 na planilha de recintos)</label>
-        <label><input type="checkbox" id="chk-cluster" checked /> Agrupar pontos próximos (clique expande todos)</label>
-        <label><input type="checkbox" id="chk-lines" checked /> Linhas de cobertura (Município → Unidade PAF)</label>
-        <label><input type="checkbox" id="chk-sedes" checked /> Sedes das Unidades PAF ativas (CVPAF / PVPAF)</label>
-      </div>
-
-      <div class="notas">
-        <b>Fontes oficiais (pasta Fontes/):</b> 166 Recintos Sanitários (Anvisa), 94 Aeroportos Regulares, 60 Portos/Complexos Portuários, 34 Fronteiras Terrestres, Lista oficial Anvisa de <b>31 PdE Designados-RSI (RDC 932/2024)</b> e IBGE.<br>
-        • <b>CRPAF-CO:</b> DF, GO, MS, MT e TO. <b>Regra 4:</b> Aceguá → PVPAF-Rio Grande. <b>★ Posto Extra NE:</b> PVPAF-Suape (C1, D, E, F2). <b>H1/H2:</b> Brasília e Confins com Assistente Técnico.
-      </div>
     </div>
   </div>
 
@@ -398,12 +470,36 @@
     let activeGroups = new Set(DATA.grupos.map(g => g.key));
     const groupMetaMap = Object.fromEntries(DATA.grupos.map(g => [g.key, g]));
 
-    const map = L.map("map", { center: [-14.5, -52.5], zoom: 4, zoomControl: true });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO | PAF/Anvisa (354 pontos • 31 PdE Designados-RSI) &amp; IBGE",
-      maxZoom: 18
-    }).addTo(map);
+    const map = L.map("map", { center: [-14.5, -52.5], zoom: 4, zoomControl: false });
+    const baseMaps = {
+      esri: L.layerGroup([
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "Tiles &copy; Esri | PAF/Anvisa (354 pontos • 31 PdE Designados-RSI) &amp; IBGE",
+          maxZoom: 16
+        }),
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+          maxZoom: 16,
+          opacity: 0.85
+        })
+      ]),
+      osm: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap | PAF/Anvisa (354 pontos • 31 PdE Designados-RSI) &amp; IBGE",
+        maxZoom: 18
+      }),
+      none: L.layerGroup([])
+    };
+    let activeBaseKey = "esri";
+    baseMaps[activeBaseKey].addTo(map);
+    L.control.zoom({ position: "bottomleft" }).addTo(map);
     L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
+
+    function setBasemap(key) {
+      if (baseMaps[activeBaseKey] && map.hasLayer(baseMaps[activeBaseKey])) {
+        map.removeLayer(baseMaps[activeBaseKey]);
+      }
+      activeBaseKey = baseMaps[key] ? key : "esri";
+      baseMaps[activeBaseKey].addTo(map);
+    }
 
     L.geoJSON(DATA.ufs, {
       style: f => ({
@@ -443,10 +539,48 @@
       }
     }).addTo(map);
 
-    function togglePanel() {
-      const p = document.getElementById("panel");
+    function togglePanel(side) {
+      const p = document.getElementById("panel-" + side);
+      const btn = document.getElementById("btn-toggle-" + side);
+      const willOpen = p.classList.contains("collapsed");
       p.classList.toggle("collapsed");
-      document.getElementById("btn-toggle").textContent = p.classList.contains("collapsed") ? "Abrir Filtros" : "Recolher";
+      btn.textContent = p.classList.contains("collapsed") ? "Abrir" : "Recolher";
+      if (willOpen && window.innerWidth <= 768) {
+        const other = side === "left" ? "right" : "left";
+        const op = document.getElementById("panel-" + other);
+        op.classList.add("collapsed");
+        document.getElementById("btn-toggle-" + other).textContent = "Abrir";
+      }
+    }
+
+    function resetAllFilters() {
+      if (rsiOnlyMode) {
+        rsiOnlyMode = false;
+        document.getElementById("btn-rsi-hero").classList.remove("active");
+        document.getElementById("rsi-pill-txt").textContent = "Filtrar 31 RSI";
+        document.getElementById("chk-cluster").checked = true;
+      }
+      currentCrpaf = "ALL";
+      currentUf = "ALL";
+      ["sel-crpaf","sel-uf","sel-classe","sel-operacao","sel-aer-rsi","sel-pcls","sel-palf","sel-prt-rsi","sel-fpais","sel-fcarg","sel-fonib","sel-fvic","sel-szona","sel-scat","sel-stipo"]
+        .forEach(id => { document.getElementById(id).value = "ALL"; });
+      document.getElementById("inp-search").value = "";
+      document.getElementById("search-results").style.display = "none";
+      activeGroups = new Set(DATA.grupos.map(g => g.key));
+      document.querySelectorAll("#cat-list input").forEach(chk => { chk.checked = true; });
+      syncPillarPills();
+      renderMap();
+      map.setView([-14.5, -52.5], 4);
+    }
+
+    function getFitPadding() {
+      if (window.innerWidth <= 900) return { padding: [24, 24] };
+      const leftOpen = !document.getElementById("panel-left").classList.contains("collapsed");
+      const rightOpen = !document.getElementById("panel-right").classList.contains("collapsed");
+      return {
+        paddingTopLeft: [leftOpen ? 350 : 28, 24],
+        paddingBottomRight: [rightOpen ? 370 : 28, 24]
+      };
     }
 
     function toggleRsiOnly() {
@@ -634,6 +768,14 @@
         if (fo === "Sim" && r.fonib !== "Sim") return false;
         if (fo === "OUTRO" && r.fonib === "Sim") return false;
         if (fv !== "ALL" && r.fvic !== fv) return false;
+      } else {
+        const sz = document.getElementById("sel-szona").value;
+        const sc = document.getElementById("sel-scat").value;
+        const st = document.getElementById("sel-stipo").value;
+        if (sz !== "ALL" && r.z !== sz) return false;
+        if (sc !== "ALL" && r.g !== sc) return false;
+        if (st === "OPER" && r.ma) return false;
+        if (st === "MATRIZ" && !r.ma) return false;
       }
       return true;
     }
@@ -642,7 +784,6 @@
 
     function renderMap() {
       document.getElementById("cen-desc").textContent = "Cenário " + currentCen + ": " + DATA.descricoes[currentCen];
-      const includeMatriz = document.getElementById("chk-matriz").checked;
       const useCluster = document.getElementById("chk-cluster").checked;
       const showLines = document.getElementById("chk-lines").checked;
       const showSedes = document.getElementById("chk-sedes").checked;
@@ -664,7 +805,6 @@
       const basePool = DATA.recintos.filter(r =>
         (currentCrpaf === "ALL" || r.cr === currentCrpaf) &&
         (currentUf === "ALL" || r.uf === currentUf) &&
-        (includeMatriz || !r.ma) &&
         matchesDetailedFilters(r)
       );
 
@@ -799,7 +939,10 @@
           if (rsiOnlyMode && r.rsi !== "Designado-RSI") toggleRsiOnly();
           if (currentCrpaf !== "ALL" && currentCrpaf !== r.cr) { currentCrpaf = "ALL"; document.getElementById("sel-crpaf").value = "ALL"; }
           if (currentUf !== "ALL" && currentUf !== r.uf) { currentUf = "ALL"; document.getElementById("sel-uf").value = "ALL"; }
-          if (r.ma && !document.getElementById("chk-matriz").checked) document.getElementById("chk-matriz").checked = true;
+          if (!matchesDetailedFilters(r)) {
+            ["sel-classe","sel-operacao","sel-aer-rsi","sel-pcls","sel-palf","sel-prt-rsi","sel-fpais","sel-fcarg","sel-fonib","sel-fvic","sel-szona","sel-scat","sel-stipo"]
+              .forEach(fid => { document.getElementById(fid).value = "ALL"; });
+          }
           if (!activeGroups.has(r.g)) {
             activeGroups.add(r.g);
             const chk = document.querySelector(`#cat-list input[data-group="${CSS.escape(r.g)}"]`);
@@ -825,18 +968,25 @@
       currentCrpaf = e.target.value; currentUf = "ALL"; document.getElementById("sel-uf").value = "ALL";
       renderMap();
       if (currentCrpaf === "ALL") map.setView([-14.5, -52.5], 4);
-      else if (DATA.crpafBounds[currentCrpaf]) map.fitBounds(DATA.crpafBounds[currentCrpaf], { padding: [28, 28] });
+      else if (DATA.crpafBounds[currentCrpaf]) map.fitBounds(DATA.crpafBounds[currentCrpaf], getFitPadding());
     });
     document.getElementById("sel-uf").addEventListener("change", (e) => {
       currentUf = e.target.value;
       if (currentUf !== "ALL") { currentCrpaf = "ALL"; document.getElementById("sel-crpaf").value = "ALL"; }
       renderMap();
       if (currentUf === "ALL") map.setView([-14.5, -52.5], 4);
-      else if (DATA.ufBounds[currentUf]) map.fitBounds(DATA.ufBounds[currentUf], { padding: [28, 28] });
+      else if (DATA.ufBounds[currentUf]) map.fitBounds(DATA.ufBounds[currentUf], getFitPadding());
     });
 
-    ["sel-classe","sel-operacao","sel-aer-rsi","sel-pcls","sel-palf","sel-prt-rsi","sel-fpais","sel-fcarg","sel-fonib","sel-fvic","chk-matriz","chk-cluster","chk-lines","chk-sedes"]
+    document.getElementById("sel-basemap").addEventListener("change", (e) => setBasemap(e.target.value));
+
+    ["sel-classe","sel-operacao","sel-aer-rsi","sel-pcls","sel-palf","sel-prt-rsi","sel-fpais","sel-fcarg","sel-fonib","sel-fvic","sel-szona","sel-scat","sel-stipo","chk-cluster","chk-lines","chk-sedes"]
       .forEach(id => document.getElementById(id).addEventListener("change", renderMap));
+
+    if (window.innerWidth <= 768) {
+      document.getElementById("panel-right").classList.add("collapsed");
+      document.getElementById("btn-toggle-right").textContent = "Abrir";
+    }
 
     buildScenarioButtons();
     buildCategoryCheckboxes();
